@@ -1,0 +1,139 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Railway Speedtest Monitor</title>
+  <style>
+    :root {
+      color-scheme: dark light;
+      --bg: #0b1220;
+      --panel: #121a2b;
+      --panel-2: #1a2438;
+      --text: #eef2ff;
+      --muted: #98a2b3;
+      --accent: #22c55e;
+      --warn: #f59e0b;
+      --danger: #ef4444;
+      --border: rgba(255,255,255,0.08);
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: Inter, Arial, sans-serif;
+      background: radial-gradient(circle at top, #14213d 0%, var(--bg) 55%);
+      color: var(--text);
+      min-height: 100vh;
+      padding: 24px;
+    }
+    .wrap {
+      max-width: 980px;
+      margin: 0 auto;
+    }
+    .hero, .card {
+      background: rgba(18, 26, 43, 0.92);
+      backdrop-filter: blur(10px);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      box-shadow: 0 20px 60px rgba(0,0,0,0.25);
+    }
+    .hero {
+      padding: 28px;
+      margin-bottom: 20px;
+    }
+    h1 {
+      margin: 0 0 8px;
+      font-size: clamp(2rem, 3vw, 3.25rem);
+    }
+    p { color: var(--muted); }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+      gap: 16px;
+    }
+    .card { padding: 20px; }
+    .label {
+      font-size: 12px;
+      letter-spacing: .12em;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin-bottom: 10px;
+    }
+    .value {
+      font-size: clamp(1.5rem, 2vw, 2.4rem);
+      font-weight: 700;
+      line-height: 1.1;
+    }
+    .meta {
+      margin-top: 20px;
+      display: grid;
+      gap: 10px;
+      color: var(--muted);
+    }
+    .status-ok { color: var(--accent); }
+    .status-waiting { color: var(--warn); }
+    .status-error { color: var(--danger); }
+    code {
+      background: var(--panel-2);
+      padding: 3px 8px;
+      border-radius: 999px;
+      font-size: 0.95em;
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <section class="hero">
+      <h1>Railway Speedtest Monitor</h1>
+      <p id="status">Loading latest test…</p>
+      <p>This page auto-refreshes every minute and shows the latest scheduled speed test result from your Railway service.</p>
+    </section>
+
+    <section class="grid">
+      <article class="card"><div class="label">Ping</div><div class="value" id="ping">-</div></article>
+      <article class="card"><div class="label">Download</div><div class="value" id="download">-</div></article>
+      <article class="card"><div class="label">Upload</div><div class="value" id="upload">-</div></article>
+      <article class="card"><div class="label">Server</div><div class="value" id="server" style="font-size:1.1rem;line-height:1.4;">-</div></article>
+    </section>
+
+    <section class="card meta" style="margin-top:20px;">
+      <div><strong>Checked:</strong> <span id="checkedAt">-</span></div>
+      <div><strong>ISP:</strong> <span id="isp">-</span></div>
+      <div><strong>Client IP:</strong> <span id="ip">-</span></div>
+      <div><strong>Interval:</strong> <span id="interval">-</span></div>
+      <div><strong>API:</strong> <code>/api/latest</code></div>
+    </section>
+  </div>
+
+  <script>
+    async function loadStats() {
+      try {
+        const res = await fetch('/api/latest');
+        const data = await res.json();
+
+        const status = document.getElementById('status');
+        status.className = `status-${data.status || 'waiting'}`;
+        status.textContent = data.status === 'ok'
+          ? 'Latest result loaded successfully.'
+          : (data.message || data.error || 'Speed test not ready yet.');
+
+        document.getElementById('ping').textContent = data.pingMs != null ? `${data.pingMs} ms` : '-';
+        document.getElementById('download').textContent = data.downloadMbps != null ? `${data.downloadMbps} Mbps` : '-';
+        document.getElementById('upload').textContent = data.uploadMbps != null ? `${data.uploadMbps} Mbps` : '-';
+        document.getElementById('server').textContent = [data.server, data.sponsor, data.country].filter(Boolean).join(' · ') || '-';
+        document.getElementById('checkedAt').textContent = data.checkedAt || '-';
+        document.getElementById('isp').textContent = data.isp || '-';
+        document.getElementById('ip').textContent = data.clientIp || '-';
+        document.getElementById('interval').textContent = data.intervalMinutes ? `${data.intervalMinutes} minutes` : '-';
+      } catch (error) {
+        const status = document.getElementById('status');
+        status.className = 'status-error';
+        status.textContent = `Failed to load data: ${error.message}`;
+      }
+    }
+
+    loadStats();
+    setInterval(loadStats, 60 * 1000);
+  </script>
+</body>
+</html>
